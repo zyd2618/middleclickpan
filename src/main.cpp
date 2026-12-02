@@ -1,23 +1,27 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-#include <Geode/modify/CCEGLView.hpp>
+
+#ifdef GEODE_IS_WINDOWS
+#include <Windows.h>
+#endif
 
 using namespace geode::prelude;
 
-// Shared state: which mouse buttons are currently held.
-// GD's cocos mouse delegate doesn't expose the middle button, so we watch the raw GLFW callback.
-static bool g_middleDown = false;
-static bool g_rightDown = false;
+// Reads the physical mouse button state straight from the OS, so no hook on GD's
+// mouse callback is needed. Only counts while the Geometry Dash window is focused.
+static bool isPanButtonDown() {
+#ifdef GEODE_IS_WINDOWS
+	DWORD fgPid = 0;
+	GetWindowThreadProcessId(GetForegroundWindow(), &fgPid);
+	if (fgPid != GetCurrentProcessId()) return false;
 
-#ifdef GEODE_IS_DESKTOP
-class $modify(PanEGLView, CCEGLView) {
-	void onGLFWMouseCallBack(GLFWwindow* window, int button, int action, int mods) {
-		if (button == GLFW_MOUSE_BUTTON_MIDDLE) g_middleDown = (action == GLFW_PRESS);
-		if (button == GLFW_MOUSE_BUTTON_RIGHT) g_rightDown = (action == GLFW_PRESS);
-		CCEGLView::onGLFWMouseCallBack(window, button, action, mods);
-	}
-};
+	bool useMiddle = Mod::get()->getSettingValue<std::string>("pan-button") == "Middle Click";
+	int vk = useMiddle ? VK_MBUTTON : VK_RBUTTON;
+	return (GetAsyncKeyState(vk) & 0x8000) != 0;
+#else
+	return false; // Windows only for now
 #endif
+}
 
 class $modify(PanEditorUI, EditorUI) {
 	struct Fields {
@@ -32,27 +36,22 @@ class $modify(PanEditorUI, EditorUI) {
 	}
 
 	void panTick(float) {
-		auto fields = m_fields.self();
-
-		bool useMiddle = Mod::get()->getSettingValue<std::string>("pan-button") == "Middle Click";
-		bool held = useMiddle ? g_middleDown : g_rightDown;
-
 		CCPoint mouse = geode::cocos::getMousePos();
 
-		if (!held) {
-			fields->panning = false;
+		if (!isPanButtonDown()) {
+			m_fields->panning = false;
 			return;
 		}
 
-		if (!fields->panning) {
+		if (!m_fields->panning) {
 			// drag just started
-			fields->panning = true;
-			fields->lastMouse = mouse;
+			m_fields->panning = true;
+			m_fields->lastMouse = mouse;
 			return;
 		}
 
-		CCPoint delta = mouse - fields->lastMouse;
-		fields->lastMouse = mouse;
+		CCPoint delta = mouse - m_fields->lastMouse;
+		m_fields->lastMouse = mouse;
 		if (delta.x == 0.f && delta.y == 0.f) return;
 
 		float speed = static_cast<float>(Mod::get()->getSettingValue<double>("speed"));
