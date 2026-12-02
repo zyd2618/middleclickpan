@@ -1,0 +1,39 @@
+{
+	"geode": "4.0.0",
+	"gd": {
+		"win": "2.2091",
+		"mac": "2.2091"
+	},
+	"id": "yourname.middleclickpan",
+	"name": "Middle Click Pan",
+	"version": "v1.0.0",
+	"developer": "yourname",
+	"description": "Hold middle click (or right click) and drag to pan the level editor.",
+	"settings": {
+		"pan-button": {
+			"name": "Pan Button",
+			"description": "Which mouse button pans the editor.",
+			"type": "string",
+			"default": "Middle Click",
+			"one-of": ["Middle Click", "Right Click"]
+		},
+		"speed": {
+			"name": "Pan Speed",
+			"description": "Multiplier applied to mouse movement.",
+			"type": "float",
+			"default": 1.0,
+			"min": 0.1,
+			"max": 5.0,
+			"control": {
+				"slider": true,
+				"input": true
+			}
+		},
+		"invert": {
+			"name": "Invert Direction",
+			"description": "Drag the world the opposite way.",
+			"type": "bool",
+			"default": false
+		}
+	}
+}
