@@ -12,13 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install older Clang (newer ones break fmt)
-        shell: pwsh
-        run: choco install llvm --version=19.1.7 --allow-downgrade -y --no-progress
-
       - name: Build the mod
         uses: geode-sdk/build-geode-mod@main
         with:
+          sdk: nightly
           bindings: geode-sdk/bindings
           bindings-ref: main
           combine: true
